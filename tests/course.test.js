@@ -1,6 +1,9 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
 for (let w = 1; w <= 4; w++) require('../docs/content/week-' + w + '.js')
+require('../docs/content/videos.js')
 require('../docs/core.js')
 const { lessons, theory, reviewScore, ready, unlocked, handIn, restore, getReview } = Lab
 const first = lessons[0]
@@ -70,8 +73,38 @@ test('Экспорт содержит контекст работы и зада�
     const s = sample(l.id)
     delete s.review
     const text = handIn(l, s)
-    for (const v of [...s.work, ...l.rubric, l.mission, s.attempt, l.id, l.quiz[4][0]])
+    assert.equal(l.hints.length, l.rubric.length)
+    assert.ok(l.hints.every((t) => typeof t === 'string' && t.trim()))
+    for (const v of [...s.work, ...l.rubric, ...l.hints, l.mission, s.attempt, l.id, l.quiz[4][0]])
       assert.ok(text.includes(v))
+    assert.doesNotMatch(text, /@demo|@keys/)
+  }
+})
+test('В первом уроке отделены данные эксперимента и учебный пример ключей', () => {
+  const text = handIn(first, sample())
+  assert.match(text, /Эталон симулятора.*№ 101.*40 мс.*60 мс.*2000 мс.*2300 мс.*№ 102.*2340 мс.*2360 мс/)
+  assert.match(text, /Ключи операций не показаны/)
+  assert.match(text, /Idempotency-Key/)
+  assert.match(text, /R1\s+K7\s+№ 41\nПовторить\s+R2\s+K7\s+№ 41\nСоздать ещё\s+R3\s+K8\s+№ 42/)
+})
+test('У каждого урока есть видео, обложки и непустые расшифровки', () => {
+  assert.deepEqual(Object.keys(lessonVideos), lessons.map((l) => l.id))
+  for (const { id } of lessons) {
+    const clips = lessonVideos[id]
+    assert.ok(clips.length === 1 || clips.length === 2)
+    for (const [i, clip] of clips.entries()) {
+      assert.ok(clip.title.trim() && clip.scenes.length)
+      for (const [heading, ...steps] of clip.scenes) {
+        assert.ok(heading.trim())
+        assert.equal(steps.length, 3)
+        for (const [icon, label, sentence] of steps) assert.ok(icon.trim() && label.trim() && sentence.trim())
+      }
+      const base = path.join(__dirname, '../docs/videos', id + '-' + (i + 1))
+      assert.equal(fs.readFileSync(base + '.jpg').readUInt16BE(), 0xffd8)
+      const mp4 = fs.readFileSync(base + '.mp4')
+      assert.equal(mp4.toString('ascii', 4, 8), 'ftyp')
+      assert.ok(mp4.includes('avc1') && mp4.includes('mp4a') && mp4.includes('mdat'))
+    }
   }
 })
 test('Резервные копии и последовательное прохождение всех недель', () => {

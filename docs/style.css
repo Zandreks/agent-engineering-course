@@ -380,6 +380,94 @@ article h2,
 article h3 {
   color: var(--ink);
 }
+.contents {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 25px;
+  border-bottom: 1px solid var(--line);
+}
+.contents details {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.contents summary {
+  padding: 0 0 14px;
+}
+.contents ol {
+  padding-left: 24px;
+  margin: 0 0 18px;
+  color: var(--soft);
+}
+.contents > button {
+  flex: none;
+  white-space: nowrap;
+}
+.contents li button {
+  text-align: left;
+}
+.contents summary,
+.preview summary,
+.examples summary,
+.clip summary {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--blue);
+}
+.preview {
+  margin: 20px 0 30px;
+  border-bottom: 1px solid var(--line);
+}
+.clip {
+  margin-top: 24px;
+}
+.clip video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 13px;
+  background-color: var(--ink);
+}
+.clip details {
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+}
+.clip h4 {
+  margin: 0 0 5px;
+}
+.guide {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--soft);
+  font-weight: 400;
+}
+.key-example {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 16px;
+}
+.key-example output {
+  display: block;
+  background: #f4f5ff;
+  color: var(--ink);
+  font-weight: 550;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  white-space: pre-line;
+}
+.key-example p:last-child {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+#modal {
+  overflow-wrap: anywhere;
+}
 .note,
 .brief {
   padding: 18px 22px;
@@ -390,12 +478,13 @@ article h3 {
   white-space: pre-line;
   margin: 16px 0;
 }
-pre,
 .feedback {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 pre {
+  overflow-x: auto;
+  white-space: pre;
   background: #202543;
   color: #f5f5ff;
   border-radius: 13px;

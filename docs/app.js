@@ -146,27 +146,100 @@ function render(top = true) {
    )
    .join('')}</nav>
  <article>${tab === 'read' ? reading(l) : tab === 'quiz' ? quiz(l, s) : work(l, s)}</article>`
-  if ($('#sim')) simulation()
+  if ($('.demo')) simulation()
+  document.querySelectorAll('.clip video').forEach((video) => {
+    video.onerror = () => {
+      video.nextElementSibling.hidden = false
+    }
+    video.onplay = () => {
+      document.querySelectorAll('.clip video').forEach((other) => {
+        if (other !== video) other.pause()
+      })
+    }
+  })
   if ($('#test')) $('#test').onsubmit = submitTest
   if (top) {
     window.scrollTo(0, 0)
     $('#page').focus({ preventScroll: true })
   }
 }
+function videos(l) {
+  return globalThis.lessonVideos[l.id]
+    .map(({ title, scenes }, i) => {
+      const path = `videos/${l.id}-${i + 1}`
+      const transcript = scenes
+        .map(([name, ...steps]) => `<h4>${esc(name)}</h4><p>${steps.map((step) => esc(step[2])).join(' ')}</p>`)
+        .join('')
+      return `<div class="clip">
+        <h3>${esc(title)}</h3>
+        <video controls playsinline preload="none" src="${path}.mp4" poster="${path}.jpg" aria-label="${esc(title)}"></video>
+        <p class="error" hidden>Не удалось открыть видео. Ниже доступна расшифровка.</p>
+        <details><summary>Читать расшифровку ${icon('down')}</summary>${transcript}</details>
+      </div>`
+    })
+    .join('')
+}
+function block(t) {
+  if (t === '@keys') return keyExample()
+  if (t.startsWith('$')) return `<pre tabindex="0"><code>${esc(t.slice(1))}</code></pre>`
+  if (t.startsWith('>')) return `<div class="note">${esc(t.slice(1))}</div>`
+  return `<p>${esc(t)}</p>`
+}
+function keyExample() {
+  return `<div class="key-example" data-requests="1" data-operations="1">
+    <h3>Попробуй на примере с ключами</h3>
+    <p>Заявка «Течёт труба» уже сохранена. Предскажи, какие номера изменятся. Повтори последнюю отправку или создай ещё одну заявку с тем же текстом.</p>
+    <output aria-live="polite">Запрос R1 · Ключ K7 · Заявка № 41<br>Первая отправка. Всего заявок — 1.</output>
+    <div class="flex">
+      <button class="btn alt" data-act="key-repeat">Повторить</button>
+      <button class="btn" data-act="key-new">Создать ещё</button>
+      <button class="link" data-act="key-reset">Сначала</button>
+    </div>
+    <p class="muted">Это отдельный учебный пример. В отчёт о двух прогонах симулятора его включать не нужно.</p>
+  </div>`
+}
+function updateKeyExample(el, action) {
+  const reset = action === 'key-reset'
+  const requests = reset ? 1 : Number(el.dataset.requests) + 1
+  const operations = reset ? 1 : Number(el.dataset.operations) + (action === 'key-new' ? 1 : 0)
+  el.dataset.requests = requests
+  el.dataset.operations = operations
+  const change = reset ? 'Первая отправка.' : action === 'key-new' ? 'Новая запись.' : 'Повтор последней заявки.'
+  el.querySelector('output').textContent =
+    `Запрос R${requests} · Ключ K${operations + 6} · Заявка № ${operations + 40}\n${change} Всего заявок — ${operations}.`
+}
 function reading(l, reference = false) {
-  return (
-    l.sections
-      .map(([heading, ...blocks]) =>
-        heading === '@demo'
-          ? '<div id="sim" class="demo"></div>'
-          : `<section><h2>${heading}</h2>${blocks.map((t) => (t.startsWith('$') ? `<pre><code>${esc(t.slice(1))}</code></pre>` : t.startsWith('>') ? `<div class="note">${esc(t.slice(1))}</div>` : `<p>${esc(t)}</p>`)).join('')}</section>`,
-      )
-      .join('') +
-    `<a href="${l.ref[1]}" class="link" rel="noopener noreferrer" target="_blank">${l.ref[0]} ${icon('out')}</a>` +
-    (reference
-      ? ''
-      : `<div class="actions"><span class="muted">5 вопросов · Зачёт от 4 верных ответов</span><button data-act="tab" data-id="quiz" class="btn">Перейти к тесту ${icon('arrow')}</button></div>`)
-  )
+  const sections = l.sections
+    .map(([heading, ...blocks], i) =>
+      heading === '@demo'
+        ? `<div data-part="${i}" tabindex="-1" class="demo"></div>`
+        : `<section data-part="${i}" tabindex="-1"><h2>${esc(heading)}</h2>${blocks.map(block).join('')}</section>`,
+    )
+    .join('')
+  const topics = l.sections
+    .map(([heading], i) =>
+      `<li><button class="link" data-act="part" data-id="${i}">${heading === '@demo' ? 'Симулятор отправки' : esc(heading)}</button></li>`,
+    )
+    .join('')
+  const contents = `<div class="contents">
+    <details><summary>Содержание урока ${icon('down')}</summary><ol>${topics}</ol></details>
+    ${reference ? '' : `<button class="link" data-act="part" data-id="videos">${icon('play')} Видео · ${globalThis.lessonVideos[l.id].length}</button>`}
+  </div>`
+  const material = contents + sections +
+    `<a href="${l.ref[1]}" class="link" rel="noopener noreferrer" target="_blank">${esc(l.ref[0])} ${icon('out')}</a>`
+  if (reference) return material
+  return material + `<details class="preview"><summary>Что предстоит сделать на практике ${icon('down')}</summary>
+    <div class="brief">${esc(l.mission)}</div></details>
+    <section class="recap" data-part="videos" tabindex="-1"><h2>Видео к уроку</h2>${videos(l)}</section>
+    <div class="actions"><span class="muted">5 вопросов · Зачёт от 4 верных ответов</span><button data-act="tab" data-id="quiz" class="btn">Перейти к тесту ${icon('arrow')}</button></div>`
+}
+function exerciseData(l) {
+  if (l.sections.some(([heading]) => heading === '@demo')) return '<div class="demo"></div>'
+  const examples = l.sections
+    .filter(([, ...blocks]) => blocks.some((t) => t.startsWith('$')))
+    .map(([heading, ...blocks]) => `<h3>${esc(heading)}</h3>${blocks.map(block).join('')}`)
+    .join('')
+  return examples ? `<details class="examples"><summary>Данные и примеры из урока ${icon('down')}</summary>${examples}</details>` : ''
 }
 let lost = false,
   phase = 0
@@ -186,12 +259,15 @@ function simulation() {
       'Клиент получил подтверждение № 102',
     )
   const times = [0, 40, 60, 2000, 2300, 2340, 2360]
-  $('#sim').innerHTML = `<div class="demo-title">${icon('lab')} Эксперимент с отправкой заявки</div>
+  const html = `<div class="demo-title">${icon('lab')} Эксперимент с отправкой заявки</div>
  <div class="demo-box"><div class="switcher"><button data-act="normal" aria-pressed="${!lost}">Обычная отправка</button><button data-act="loss" aria-pressed="${lost}">Потеря ответа</button></div>
  <p>${lost ? 'Связь прервётся после сохранения заявки. Когда время ожидания истечёт, отправь её повторно.' : 'Отправь заявку и сравни журнал с тем, что увидит пользователь. Затем выбери «Потеря ответа».'}</p>
  ${phase ? `<div class="log" role="log">${events.map((e, i) => `<div><time>${times[i]} мс</time><span>${e}</span></div>`).join('')}</div>` : ''}
  <div class="row flex"><button class="btn" data-act="${!phase ? 'send' : phase === 1 && lost ? 'repeat' : 'reset'}">${!phase ? 'Отправить заявку' : phase === 1 && lost ? 'Повторить отправку' : 'Сбросить'}</button>
  <span class="muted" aria-live="polite">Записей на сервере · <b>${phase}</b></span></div></div>`
+  document.querySelectorAll('.demo').forEach((el) => {
+    el.innerHTML = html
+  })
 }
 
 function shuffled() {
@@ -252,7 +328,7 @@ function work(l, s) {
  }`
       : ''
   return `${review}<h2 style="margin-top:24px">Практическая работа</h2>
- <div class="brief">${esc(l.mission)}</div><button class="link" data-act="case">Открыть материал урока ${icon('book')}</button>
+ <div class="brief">${esc(l.mission)}</div>${exerciseData(l)}<button class="link" data-act="case">Открыть материал урока ${icon('book')}</button>
  ${s.previous ? `<div class="note">Предыдущий разбор\n${esc(s.previous)}</div>` : ''}
  ${!frozen ? '<p class="muted" style="margin-top:16px">Заполни пять полей. Каждый критерий даёт до 2 баллов. Для зачёта нужно 8 из 10. Используй учебные данные без секретов. Черновик сохраняется в этом браузере.</p>' : ''}
  ${l.rubric
@@ -261,6 +337,7 @@ function work(l, s) {
        r,
        i,
      ) => `<label class="field-label">${i + 1}. ${esc(r)} ${s.review ? `<b class="tag">${s.review.scores[i]} из 2</b>` : ''}
+ <span class="guide">${esc(l.hints[i])}</span>
  <textarea data-field="${i}" ${frozen ? 'readonly' : ''} maxlength="16000" placeholder="Твой ответ…">${esc(s.work?.[i] || '')}</textarea></label>`,
    )
    .join('')}
@@ -286,7 +363,7 @@ function help() {
   modal(
     'Как учиться',
     `<p>За четыре недели ты проведёшь изменение от постановки до защиты на собеседовании. Запланируй около четырёх часов в неделю плюс время на разбор.</p>
- <ol><li>Изучи материал. В первом уроке сравни оба сценария эксперимента.</li>
+ <ol><li>Начни с материала. Содержание поможет вернуться к нужному разделу. В конце есть видео с субтитрами и текстом. В первом уроке сравни оба сценария эксперимента.</li>
  <li>Ответь на пять вопросов самостоятельно. При результате ниже 80% перечитай разбор и попробуй снова.</li>
  <li>Выполни практику. Нажми «Подготовить к проверке» и отправь работу наставнику или в чат с Codex.</li>
  <li>Вставь полученный JSON в «Практику». За каждый ответ можно получить 0, 1 или 2 балла. Нужны как минимум 8 из 10.</li></ol>
@@ -357,6 +434,11 @@ document.addEventListener('click', (event) => {
     l = current(),
     s = progress()
   switch (act) {
+    case 'key-repeat':
+    case 'key-new':
+    case 'key-reset':
+      updateKeyExample(b.closest('.key-example'), act)
+      break
     case 'menu':
       b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'))
       break
@@ -366,9 +448,15 @@ document.addEventListener('click', (event) => {
     case 'data':
       manage()
       break
+    case 'part': {
+      const part = (dlg.open ? dlg : $('#page')).querySelector(`[data-part="${id}"]`)
+      part.focus({ preventScroll: true })
+      part.scrollIntoView()
+      break
+    }
     case 'case':
       modal(l.title, reading(l, true))
-      if ($('#sim')) simulation()
+      if ($('.demo')) simulation()
       break
     case 'close':
       dlg.close()
