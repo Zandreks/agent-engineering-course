@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f8f9fd" />
+    <meta
+      name="description"
+      content="Курс по разработке с ИИ-агентами. 16 уроков с тестами, проверкой практических работ и подготовкой к собеседованию."
+    />
+    <title>Agent Lab · Разработка с ИИ-агентами</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="content/week-1.js"></script>
+    <script defer src="content/week-2.js"></script>
+    <script defer src="content/week-3.js"></script>
+    <script defer src="content/week-4.js"></script>
+    <script defer src="core.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="mark.svg" width="34" height="36" alt="" />Agent Lab</div>
+      <span class="course-name">Разработка с ИИ-агентами</span>
+      <div class="tools">
+        <button data-act="help" aria-label="Как учиться" title="Как учиться"></button>
+        <button data-act="data" aria-label="Мои данные" title="Мои данные"></button>
+        <a
+          href="https://github.com/Zandreks/agent-engineering-course"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Курс на GitHub"
+          title="Курс на GitHub"
+        ></a>
+      </div>
+    </header>
+    <button class="mobile-bar" data-act="menu" aria-expanded="false" aria-controls="rail"></button>
+    <div class="layout">
+      <aside id="rail" aria-label="Программа курса"></aside>
+      <main id="page" tabindex="-1"><noscript>Для работы курса включи JavaScript в браузере.</noscript></main>
+    </div>
+    <dialog aria-labelledby="modal-title"><div id="modal"></div></dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
